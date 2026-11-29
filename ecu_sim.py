@@ -48,7 +48,7 @@ class FakeECU:
         self.running = False
         self.reset_state()
         self.dids = {
-            0xF190: b"1HGCM826",          # VIN (shortened to fit a single frame)
+            0xF190: b"LABVIN01",          # fake VIN (obviously not a real car)
             0xF18C: b"ECU-0042",          # serial number
             0xF1A0: b"FW1.2.3",           # firmware version
         }
