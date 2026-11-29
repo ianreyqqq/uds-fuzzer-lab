@@ -15,6 +15,9 @@ Usage:
   python fuzzer.py --cases 5000 --seed 1337
   python fuzzer.py --replay "27 02 00 00" --setup "10 03"
 
+On Kali with a real vcan0, put this in front of either command:
+  CAN_INTERFACE=socketcan CAN_CHANNEL=vcan0
+
 Simulation only. Fuzzing a real vehicle can brick ECUs or worse.
 """
 import argparse
@@ -24,9 +27,7 @@ import time
 
 import can
 
-from ecu_sim import FakeECU, REQ_ID, RESP_ID
-
-CHANNEL = "uds_lab"
+from ecu_sim import FakeECU, REQ_ID, RESP_ID, INTERFACE, CHANNEL
 REPLY_TIMEOUT = 0.3     # seconds to wait for a normal answer
 RECOVERY_WINDOW = 4.5   # seconds to wait before calling it a crash (vs a hang)
 
@@ -92,7 +93,7 @@ def generate(rng):
 # ---------------- talking to the ECU ----------------
 class Tester:
     def __init__(self):
-        self.bus = can.Bus(interface="virtual", channel=CHANNEL, receive_own_messages=False)
+        self.bus = can.Bus(interface=INTERFACE, channel=CHANNEL, receive_own_messages=False)
 
     def drain(self):
         while self.bus.recv(timeout=0) is not None:
@@ -147,7 +148,7 @@ def run_case(tester, setup, req):
 
 def fuzz(cases, seed, out_path):
     rng = random.Random(seed)
-    ecu = FakeECU(channel=CHANNEL)
+    ecu = FakeECU()
     ecu.start()
     tester = Tester()
 
@@ -192,7 +193,7 @@ def fuzz(cases, seed, out_path):
                 known_bad_buckets.add(bucket)
             if kind == "CRASH":              # "power-cycle" the dead ECU
                 ecu.stop()
-                ecu = FakeECU(channel=CHANNEL)
+                ecu = FakeECU()
                 ecu.start()
 
     ecu.stop()
@@ -213,7 +214,7 @@ def fuzz(cases, seed, out_path):
 
 
 def replay(setup_hex, req_hex):
-    ecu = FakeECU(channel=CHANNEL)
+    ecu = FakeECU()
     ecu.start()
     tester = Tester()
     setup = [parse_hex(setup_hex)] if setup_hex else []

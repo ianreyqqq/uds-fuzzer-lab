@@ -20,6 +20,11 @@ import time
 
 import can
 
+# Which CAN bus to use. Default = pure-software bus (works anywhere).
+# On Kali with vcan0:  CAN_INTERFACE=socketcan CAN_CHANNEL=vcan0 python3 ecu_sim.py
+INTERFACE = os.environ.get("CAN_INTERFACE", "virtual")
+CHANNEL = os.environ.get("CAN_CHANNEL", "uds_lab")
+
 REQ_ID = 0x7E0
 RESP_ID = 0x7E8
 
@@ -37,7 +42,7 @@ SECRET_XOR = 0x5A5A  # the "real" key algorithm: key = seed XOR 0x5A5A
 
 
 class FakeECU:
-    def __init__(self, channel="uds_lab", interface="virtual"):
+    def __init__(self, channel=CHANNEL, interface=INTERFACE):
         self.bus = can.Bus(interface=interface, channel=channel, receive_own_messages=False)
         self.thread = None
         self.running = False
@@ -201,7 +206,7 @@ class FakeECU:
 if __name__ == "__main__":
     ecu = FakeECU()
     ecu.start()
-    print("Fake ECU running on virtual bus 'uds_lab' (Ctrl+C to stop)")
+    print(f"Fake ECU running on {INTERFACE}:{CHANNEL} (Ctrl+C to stop)")
     try:
         while ecu.is_alive():
             time.sleep(0.5)
